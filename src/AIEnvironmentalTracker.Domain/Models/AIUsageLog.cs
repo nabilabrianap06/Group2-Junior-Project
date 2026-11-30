@@ -22,7 +22,6 @@ public class AIUsageLog
     private static readonly Dictionary<string, string> NativeAiApps = new(StringComparer.OrdinalIgnoreCase)
     {
         { "ChatGPT", "ChatGPT Desktop" },
-        { "Claude", "Claude Desktop" },
         { "lm-studio", "LM Studio" },
         { "ollama", "Ollama Local Engine" },
         { "jan", "Jan AI" },
@@ -34,7 +33,6 @@ public class AIUsageLog
     {
         { "Gemini", "Google Gemini Web" },
         { "ChatGPT", "ChatGPT Web" },
-        { "Claude", "Claude Web" },
         { "Perplexity", "Perplexity AI Web" },
         { "DeepSeek", "DeepSeek Web" },
         { "HuggingChat", "Hugging Chat Web" },
