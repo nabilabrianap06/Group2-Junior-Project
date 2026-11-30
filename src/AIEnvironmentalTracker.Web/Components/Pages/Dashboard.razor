@@ -1,4 +1,5 @@
 @page "/dashboard"
+@using System.Globalization
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
@@ -9,42 +10,81 @@
 
 <PageTitle>OxyGenAI Dashboard</PageTitle>
 
-<h1>Dashboard</h1>
-<p>Your environmental impact over time. Times follow your browser's time zone.</p>
+<div class="ox-page">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="ox-lede">Your environmental impact over time. Times follow your browser's time zone.</p>
+    </div>
 
-<div class="btn-group mb-3" role="group" aria-label="Period">
-    @foreach (var option in Enum.GetValues<TrendPeriod>())
+    <div class="btn-group align-self-start" role="group" aria-label="Period">
+        @foreach (var option in Enum.GetValues<TrendPeriod>())
+        {
+            <button type="button" class="btn @(option == period ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => ChangePeriodAsync(option)" disabled="@loading">
+                @PeriodName(option)
+            </button>
+        }
+    </div>
+
+    @if (error is not null)
     {
-        <button type="button" class="btn @(option == period ? "btn-primary" : "btn-outline-primary")"
-                @onclick="() => ChangePeriodAsync(option)" disabled="@loading">
-            @option
-        </button>
+        <p role="alert" class="text-danger">@error</p>
     }
-</div>
+    else if (trend is null)
+    {
+        <p>Loading…</p>
+    }
+    else if (trend.Points.All(point => point.Queries == 0))
+    {
+        <p class="ox-empty">No usage in this period yet. Record some on the Usage tracker or Ask Gemini page.</p>
+    }
+    else
+    {
+        <section class="ox-panel" aria-label="Histogram">
+            <div class="ox-panel-head flex-wrap gap-2">
+                <h2>@MetricName(metric) histogram (@PeriodTitle)</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Metric">
+                    @foreach (var option in Enum.GetValues<Metric>())
+                    {
+                        <button type="button" class="btn @(option == metric ? "btn-primary" : "btn-outline-primary")"
+                                @onclick="() => metric = option">@MetricName(option)</button>
+                    }
+                </div>
+            </div>
 
-@if (error is not null)
-{
-    <p role="alert" class="text-danger">@error</p>
-}
-else if (trend is null)
-{
-    <p>Loading…</p>
-}
-else if (trend.Points.All(point => point.Queries == 0))
-{
-    <p class="text-muted">No usage in this period yet. Record some on the Usage tracker or Ask Gemini page.</p>
-}
-else
-{
-    <div class="card mb-4">
-        <div class="card-body">
-            <h2 class="h5">@PeriodTitle</h2>
+            <p class="ox-note mb-2">Total: @Format(trend.Points.Sum(Value)) @Unit(metric) · highest: @Format(trend.Points.Max(Value)) @Unit(metric)</p>
+
+            <div class="table-responsive">
+                <div style="display:flex; align-items:flex-end; gap:6px; height:260px; min-width:600px; border-bottom:2px solid #c9d6cf;">
+                    @foreach (var point in trend.Points)
+                    {
+                        <div style="flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center;"
+                             title="@($"{point.Label}: {Format(Value(point))} {Unit(metric)}")">
+                            <span style="font-size:10px; color:#4b5a53;">@(Value(point) > 0 ? Short(Value(point)) : "")</span>
+                            <div role="img" aria-label="@($"{point.Label}: {Format(Value(point))} {Unit(metric)}")"
+                                 style="width:100%; background:@Colour(metric); border-radius:4px 4px 0 0; height:@BarHeight(point);"></div>
+                        </div>
+                    }
+                </div>
+                <div style="display:flex; gap:6px; min-width:600px;">
+                    @foreach (var point in trend.Points)
+                    {
+                        <span style="flex:1; min-width:0; font-size:10px; text-align:center; color:#4b5a53;">@point.Label</span>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <details class="ox-panel">
+            <summary style="cursor:pointer; font-weight:600;">Details</summary>
+
+            <h2 class="h5 mt-3">@PeriodTitle</h2>
             <div class="table-responsive">
                 <table class="table table-sm align-middle">
                     <thead>
                         <tr>
                             <th>Period</th><th class="text-end">Queries</th><th class="text-end">Water (mL)</th>
-                            <th class="text-end">CO₂ (g)</th><th class="text-end">Energy (Wh)</th><th style="width:30%">CO₂</th>
+                            <th class="text-end">CO₂ (g)</th><th class="text-end">Energy (Wh)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -56,22 +96,13 @@ else
                                 <td class="text-end">@Format(point.Water)</td>
                                 <td class="text-end">@Format(point.Co2)</td>
                                 <td class="text-end">@Format(point.Energy)</td>
-                                <td>
-                                    <div class="progress" style="height: 0.9rem;" role="img" aria-label="CO2 share of the highest period">
-                                        <div class="progress-bar bg-success" style="width: @BarWidth(point.Co2)%"></div>
-                                    </div>
-                                </td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h2 class="h5">By AI model</h2>
+            <h2 class="h5 mt-3">By AI model</h2>
             <div class="table-responsive">
                 <table class="table table-sm">
                     <thead>
@@ -91,16 +122,26 @@ else
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
-}
+        </details>
+    }
+</div>
 
 @code {
+    private enum Metric { Co2, Water, Energy, Queries }
+
     private string? userId;
     private TrendPeriod period = TrendPeriod.Daily;
+    private Metric metric = Metric.Co2;
     private UsageTrend? trend;
     private string? error;
     private bool loading;
+
+    private static string PeriodName(TrendPeriod value) => value switch
+    {
+        TrendPeriod.Daily => "Daily",
+        TrendPeriod.Weekly => "Weekly",
+        _ => "Monthly"
+    };
 
     private string PeriodTitle => period switch
     {
@@ -108,6 +149,47 @@ else
         TrendPeriod.Weekly => "Last 12 weeks",
         _ => "Last 12 months"
     };
+
+    private static string MetricName(Metric value) => value switch
+    {
+        Metric.Co2 => "CO₂",
+        Metric.Water => "Water",
+        Metric.Energy => "Energy",
+        _ => "Queries"
+    };
+
+    private static string Unit(Metric value) => value switch
+    {
+        Metric.Co2 => "g",
+        Metric.Water => "mL",
+        Metric.Energy => "Wh",
+        _ => "queries"
+    };
+
+    private static string Colour(Metric value) => value switch
+    {
+        Metric.Co2 => "#3F4A45",
+        Metric.Water => "#1D5FA8",
+        Metric.Energy => "#A84B05",
+        _ => "#0E6B4F"
+    };
+
+    private decimal Value(TrendPoint point) => metric switch
+    {
+        Metric.Co2 => point.Co2,
+        Metric.Water => point.Water,
+        Metric.Energy => point.Energy,
+        _ => point.Queries
+    };
+
+    // CSS needs a dot as the decimal separator whatever the Windows language is.
+    private string BarHeight(TrendPoint point)
+    {
+        var max = trend!.Points.Max(Value);
+        if (max <= 0 || Value(point) <= 0) return "0";
+        var percent = Math.Max(1.0, (double)(Value(point) / max) * 90);
+        return percent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -153,11 +235,7 @@ else
             ? zone
             : TimeZoneInfo.Local;
 
-    private double BarWidth(decimal co2)
-    {
-        var max = trend!.Points.Max(point => point.Co2);
-        return max <= 0 ? 0 : (double)(co2 / max) * 100;
-    }
-
     private static string Format(decimal value) => value.ToString("#,0.####");
+
+    private static string Short(decimal value) => value >= 10 ? value.ToString("#,0") : value.ToString("0.##");
 }

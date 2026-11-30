@@ -20,7 +20,7 @@ public class RecommendationEngine
         {
             recommendations.Add(CreateRecommendation(
                 recommendationId: 1,
-                adviceText: "Kurangi frekuensi query panjang dan gabungkan prompt agar penggunaan energi lebih efisien.",
+                adviceText: "Send fewer long queries and combine prompts to use energy more efficiently.",
                 targetMetric: "Energy"));
         }
 
@@ -28,7 +28,7 @@ public class RecommendationEngine
         {
             recommendations.Add(CreateRecommendation(
                 recommendationId: 2,
-                adviceText: "Gunakan model yang lebih ringan untuk tugas sederhana agar konsumsi air pusat data lebih rendah.",
+                adviceText: "Use a lighter model for simple tasks to lower data-centre water use.",
                 targetMetric: "Water"));
         }
 
@@ -36,7 +36,7 @@ public class RecommendationEngine
         {
             recommendations.Add(CreateRecommendation(
                 recommendationId: 3,
-                adviceText: "Pilih model dengan jejak karbon lebih kecil untuk aktivitas rutin dan otomatisasi berulang.",
+                adviceText: "Choose a model with a smaller carbon footprint for routine work and repeated automation.",
                 targetMetric: "CO2"));
         }
 
@@ -44,7 +44,7 @@ public class RecommendationEngine
         {
             recommendations.Add(CreateRecommendation(
                 recommendationId: 4,
-                adviceText: "Pola penggunaan AI kamu sudah cukup efisien. Pertahankan dengan memilih model sesuai kebutuhan tugas.",
+                adviceText: "Your AI use is already fairly efficient. Keep choosing the model that fits each task.",
                 targetMetric: "General"));
         }
 

@@ -64,7 +64,7 @@ builder.Services.AddSingleton<AskLimiter>();
 
 // Gemini web API: key from user-secrets "Gemini:ApiKey" or environment variable Gemini__ApiKey.
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
-builder.Services.AddHttpClient<GeminiService>(client => client.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddHttpClient<GeminiService>(client => client.Timeout = TimeSpan.FromSeconds(25));
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {

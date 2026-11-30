@@ -48,11 +48,13 @@ public class ModelComparisonService(GeminiService gemini, UsageTrackingService u
         var answered = new List<(string Model, GeminiReply Reply, ImpactEstimate Impact, EnvironmentalFactor Factor)>();
         var failed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var model in chosen)
+        // The models are asked at the same time, so one slow model does not delay the others.
+        var calls = chosen.Select(model => (Model: model, Call: gemini.GenerateAsync(prompt, model, cancellationToken))).ToList();
+        foreach (var (model, call) in calls)
         {
             try
             {
-                var reply = await gemini.GenerateAsync(prompt, model, cancellationToken);
+                var reply = await call;
                 var impact = TokenImpactEstimator.Estimate(reply.TotalTokens);
                 var factor = TokenImpactEstimator.CreateFactor(reply.Model, reply.TotalTokens);
                 answered.Add((reply.Model, reply, impact, factor));
